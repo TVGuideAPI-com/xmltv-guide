@@ -25,7 +25,7 @@ xmltv-guide --out guide.xml --days 7
 ## Install
 
 ```bash
-pip install git+https://github.com/TVGuideAPI-com/xmltv-guide
+pip install tvguideapi-xmltv-guide
 ```
 
 Python 3.9 or newer, on Linux, macOS or Windows. It needs no other packages, so it runs on a small home server.
