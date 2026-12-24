@@ -1,0 +1,58 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "tvguideapi-xmltv-guide"
+dynamic = ["version"]
+description = "Make an XMLTV TV guide (EPG) file for Kodi, Jellyfin, Emby, Plex and TVheadend, for the channels you choose, from the TV Guide API."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+authors = [{ name = "TV Guide API" }]
+keywords = [
+    "xmltv", "epg", "tv guide", "tv listings", "electronic programme guide", "kodi", "jellyfin", "emby", "plex", "tvheadend",
+    "iptv", "live tv", "xmltv grabber", "home media server",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Multimedia :: Video",
+    "Typing :: Typed",
+]
+dependencies = []
+
+[project.scripts]
+xmltv-guide = "xmltv_guide.cli:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "mypy>=1.8"]
+
+[project.urls]
+Homepage = "https://tvguideapi.com"
+Documentation = "https://tvguideapi.com/documentation"
+Source = "https://github.com/TVGuideAPI-com/xmltv-guide"
+Issues = "https://github.com/TVGuideAPI-com/xmltv-guide/issues"
+Support = "https://tvguideapi.com/support"
+
+[tool.hatch.version]
+path = "src/xmltv_guide/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/xmltv_guide"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.mypy]
+strict = true
+files = ["src/xmltv_guide"]
