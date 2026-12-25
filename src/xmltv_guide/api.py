@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import platform
 import time
@@ -64,7 +65,7 @@ class Api:
                 if last or not again:
                     raise error from None
                 time.sleep(min(60.0, float(wait) if wait.isdigit() else 2.0 ** attempt))
-            except (OSError, ValueError) as e:
+            except (OSError, http.client.HTTPException, ValueError) as e:
                 if last:
                     raise ApiError(f"The TV Guide API could not be reached: {e}") from None
                 time.sleep(2.0 ** attempt)
@@ -89,5 +90,5 @@ def _read_error(e: urllib.error.HTTPError) -> ApiError:
     try:
         error = json.loads(e.read().decode("utf-8"))["error"]
         return ApiError(str(error["message"]), status=e.code, code=str(error["code"]), plan=error.get("plan"))
-    except (ValueError, KeyError, TypeError, OSError):
+    except (ValueError, KeyError, TypeError, OSError, http.client.HTTPException):
         return ApiError(f"The TV Guide API answered HTTP {e.code}.", status=e.code, code=f"http_{e.code}")
