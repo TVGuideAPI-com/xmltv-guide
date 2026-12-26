@@ -59,6 +59,8 @@ Give your player the full path of the file. If it asks which channel is which, m
 
 Dashboard, Live TV, then add a TV guide data provider, choose XMLTV and enter the path of `guide.xml`. Then refresh the guide data.
 
+Jellyfin wants a file or a plain web address, and the API takes its key in a header only. So let this tool save the file, and point Jellyfin at it. The channel ids never change, so what you match in Jellyfin stays matched after every refresh.
+
 ### Kodi
 
 In the settings of the PVR IPTV Simple Client add-on, open EPG, choose Local path and pick `guide.xml`.
@@ -134,7 +136,9 @@ Twelve channels for a week take 4 calls. To build something of your own, there a
 
 ## Questions
 
-**Is there a free XMLTV guide in it?** With a free key you get yesterday's guide, to try it out. A guide for today and the days ahead needs the [Live plan](https://tvguideapi.com/pricing).
+**Where do I get TV guide data for Jellyfin?** Jellyfin calls them TV guide data providers, and one of its choices is an XMLTV file. This tool writes that file for the channels you choose. [Setting it up](#jellyfin-and-emby) takes a minute.
+
+**Is there free TV guide data for Jellyfin in it?** Not for today. With a free key you find your channels and get yesterday's guide, to try it out. A guide for today and the days ahead needs the [Live plan](https://tvguideapi.com/pricing).
 
 **Does it include the channels themselves?** No. It is the guide only: what is on and when. The streams or the aerial are yours.
 
