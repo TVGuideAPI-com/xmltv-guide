@@ -1,0 +1,14 @@
+services:
+  tv-guide:
+    build: https://github.com/TVGuideAPI-com/xmltv-guide.git
+    environment:
+      TVG_KEY: ${TVG_KEY}
+      COUNTRY: GB
+      # PLAYLIST: /data/playlist.m3u     # or the address of your playlist
+    ports:
+      - "8077:8077"
+    volumes:
+      - tv-guide:/data
+    restart: unless-stopped
+volumes:
+  tv-guide:

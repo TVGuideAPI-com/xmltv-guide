@@ -21,3 +21,9 @@ jobs:
       - run: pytest
       - if: matrix.python == '3.13'
         run: mypy
+  container:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t xmltv-guide .
+      - run: docker run --rm xmltv-guide xmltv-guide --version

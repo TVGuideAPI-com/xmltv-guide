@@ -22,7 +22,8 @@ def load() -> dict[str, Any]:
         got = {}
     got = got if isinstance(got, dict) else {}
     return {"key": str(got.get("key") or ""), "country": str(got.get("country") or ""),
-            "channels": [c for c in got.get("channels") or [] if isinstance(c, dict) and c.get("id")]}
+            "channels": [c for c in got.get("channels") or [] if isinstance(c, dict) and c.get("id")],
+            "map": {str(k): v for k, v in (got.get("map") or {}).items() if isinstance(v, dict) and v.get("name")}}
 
 
 def save(config: dict[str, Any]) -> None:

@@ -87,7 +87,7 @@ def test_the_key_file_is_private_and_a_broken_one_is_ignored(server):
     if os.name != "nt":
         assert stat.S_IMODE(store.path().stat().st_mode) == 0o600
     store.path().write_text("not json")
-    assert store.load() == {"key": "", "country": "", "channels": []}
+    assert store.load() == {"key": "", "country": "", "channels": [], "map": {}}
 
 
 def pick(*keys):

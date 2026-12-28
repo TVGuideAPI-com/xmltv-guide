@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "tvguideapi-xmltv-guide"
 dynamic = ["version"]
-description = "Make an XMLTV TV guide (EPG) file for Kodi, Jellyfin, Emby, Plex and TVheadend, for the channels you choose, from the TV Guide API."
+description = "An XMLTV TV guide (EPG) for Kodi, Jellyfin, Emby, Plex, TVheadend and Home Assistant: a file, or one address for the whole house, from the TV Guide API."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -13,7 +13,7 @@ requires-python = ">=3.9"
 authors = [{ name = "TV Guide API" }]
 keywords = [
     "xmltv", "epg", "tv guide", "tv listings", "electronic programme guide", "kodi", "jellyfin", "emby", "plex", "tvheadend",
-    "iptv", "live tv", "xmltv grabber", "home media server",
+    "iptv", "live tv", "xmltv grabber", "home media server", "m3u", "home assistant",
 ]
 classifiers = [
     "Development Status :: 5 - Production/Stable",

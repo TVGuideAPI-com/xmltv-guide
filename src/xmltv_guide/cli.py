@@ -7,10 +7,12 @@ import getpass
 import json
 import os
 import sys
+import threading
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 
-from . import guide, screen, store
+from . import guide, home, screen, store
 from ._version import __version__
 from .api import BASE_URL, Api, ApiError
 from .screen import paint, say
@@ -28,10 +30,10 @@ def parser() -> argparse.ArgumentParser:
                                 epilog=f"Needs a TV Guide API key: {FREE_KEY}")
     p.add_argument("--version", action="version", version=f"xmltv-guide {__version__}")
     p.add_argument("-o", "--out", default="guide.xml", metavar="FILE", help="where to write it; a name ending in .gz is compressed (guide.xml)")
-    p.add_argument("-d", "--days", type=int, default=7, metavar="N", help="days ahead, 1 to 14 (7)")
+    p.add_argument("-d", "--days", type=int, default=int(os.environ.get("DAYS") or 7), metavar="N", help="days ahead, 1 to 14 (7)")
     p.add_argument("--channels", metavar="IDS", help="channel ids for this run only, separated by commas")
     p.add_argument("--json", action="store_true", help="print a summary as JSON when done, and never ask anything")
-    what = p.add_subparsers(dest="what", metavar="add, list, remove")
+    what = p.add_subparsers(dest="what", metavar="serve, add, list, remove, key")
     add = what.add_parser("add", help="find a channel by name and keep it")
     add.add_argument("name", nargs="+")
     add.add_argument("-c", "--country", help="two letters, such as GB")
@@ -39,6 +41,12 @@ def parser() -> argparse.ArgumentParser:
     remove = what.add_parser("remove", help="drop a channel, by name or id")
     remove.add_argument("name", nargs="+")
     what.add_parser("key", help="change the API key")
+    keep = what.add_parser("serve", help="keep the guide up to date and give it to every player in the house, with a page to choose channels on")
+    keep.add_argument("--port", type=int, default=int(os.environ.get("PORT") or 8077), help="where it listens (8077)")
+    keep.add_argument("--host", default=os.environ.get("HOST") or "0.0.0.0", help="127.0.0.1 for this computer only (the whole house)")
+    keep.add_argument("--playlist", default=os.environ.get("PLAYLIST", ""), metavar="FILE", help="an M3U playlist, a file or an address: its channels are found by name")
+    keep.add_argument("--country", default=os.environ.get("COUNTRY", ""), help="two letters, such as GB, for finding them")
+    keep.add_argument("--every", type=float, default=float(os.environ.get("EVERY") or 24), metavar="HOURS", help="hours from one guide to the next (24)")
     return p
 
 
@@ -136,9 +144,31 @@ def show(done: dict[str, Any]) -> None:
         say(f"No listings for: {', '.join(done['no_listings'])}")
 
 
+def serve(args: argparse.Namespace, config: dict[str, Any]) -> None:
+    if not 1 <= args.days <= 14 or args.every < 1:
+        raise Stop("--days is 1 to 14, and --every 1 or more.")
+    api, _ = ask_key(config, False)
+    if args.country:
+        config["country"] = args.country.strip().upper()
+        store.save(config)
+    held = home.Home(api, days=args.days, every=args.every, playlist_at=args.playlist, say=lambda text: say(f"[{datetime.now():%H:%M:%S}] {text}"))
+    try:
+        web = home.server(held, args.host, args.port)
+    except OverflowError:
+        raise Stop("--port is a number up to 65535.") from None
+    say(f"Open http://localhost:{web.server_address[1]} here, or the address of this computer from anywhere in the house. Ctrl+C ends it.")
+    threading.Thread(target=held.run, daemon=True).start()
+    try:
+        web.serve_forever()
+    finally:
+        web.server_close()
+
+
 def run(args: argparse.Namespace) -> None:
     config = store.load()
-    if args.what == "key":
+    if args.what == "serve":
+        serve(args, config)
+    elif args.what == "key":
         config["key"] = ""
         os.environ.pop("TVG_KEY", None)
         ask_key(config, False)
@@ -179,7 +209,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         else:
             say(paint("Stopped: ", "red") + str(e))
     except OSError as e:
-        say(paint("Could not write the file: ", "red") + str(e))
+        say(paint("Could not write the file, or listen there: ", "red") + str(e))
     except (KeyboardInterrupt, EOFError):
         say("\nStopped. Nothing was changed.")
     return 1
