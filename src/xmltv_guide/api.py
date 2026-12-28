@@ -9,7 +9,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from typing import Any, Optional
+from typing import Any, Iterator, Optional
 
 from ._version import __version__
 
@@ -39,7 +39,23 @@ class Api:
         return f"<Api {self.base_url}>"
 
     def get(self, path: str, **params: Any) -> Any:
-        """The ``data`` of one answer. Waits out the minute's limit, and tries again after a lost connection."""
+        """The ``data`` of one answer."""
+        return self.answer(path, **params)["data"]
+
+    def rows(self, path: str, *, most: int = 10, **params: Any) -> Iterator[dict[str, Any]]:
+        """Every row of a list, page after page, and no more than ``most`` pages."""
+        cursor: Optional[str] = None
+        for _ in range(most):
+            body = self.answer(path, cursor=cursor, **params)
+            data, meta = body["data"], body.get("meta")
+            yield from (r for r in data if isinstance(r, dict)) if isinstance(data, list) else ()
+            following = meta.get("next_cursor") if isinstance(meta, dict) else None
+            if not following or following == cursor:
+                return
+            cursor = str(following)
+
+    def answer(self, path: str, **params: Any) -> dict[str, Any]:
+        """One whole answer. Waits out the minute's limit, and tries again after a lost connection."""
         query = urllib.parse.urlencode({k: v for k, v in params.items() if v is not None})
         request = urllib.request.Request(f"{self.base_url}{path}" + (f"?{query}" if query else ""), headers={
             "Authorization": f"Bearer {self._key}",
@@ -56,7 +72,7 @@ class Api:
                     body = json.loads(answer.read().decode("utf-8"))
                 if not isinstance(body, dict) or "data" not in body:
                     raise ApiError("The API sent an answer this tool could not read.", code="bad_answer")
-                return body["data"]
+                return body
             except urllib.error.HTTPError as e:
                 error = _read_error(e)
                 wait = e.headers.get("Retry-After", "")

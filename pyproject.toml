@@ -13,7 +13,7 @@ requires-python = ">=3.9"
 authors = [{ name = "TV Guide API" }]
 keywords = [
     "xmltv", "epg", "tv guide", "tv listings", "electronic programme guide", "kodi", "jellyfin", "emby", "plex", "tvheadend",
-    "iptv", "live tv", "xmltv grabber", "home media server", "m3u", "home assistant",
+    "iptv", "live tv", "next episode", "tv schedule", "xmltv grabber", "home media server", "m3u", "home assistant",
 ]
 classifiers = [
     "Development Status :: 5 - Production/Stable",

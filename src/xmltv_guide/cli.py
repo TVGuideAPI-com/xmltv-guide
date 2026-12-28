@@ -12,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 
-from . import guide, home, screen, store
+from . import collect, episodes, guide, home, screen, store
 from ._version import __version__
 from .api import BASE_URL, Api, ApiError
 from .screen import paint, say
@@ -33,7 +33,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("-d", "--days", type=int, default=int(os.environ.get("DAYS") or 7), metavar="N", help="days ahead, 1 to 14 (7)")
     p.add_argument("--channels", metavar="IDS", help="channel ids for this run only, separated by commas")
     p.add_argument("--json", action="store_true", help="print a summary as JSON when done, and never ask anything")
-    what = p.add_subparsers(dest="what", metavar="serve, add, list, remove, key")
+    what = p.add_subparsers(dest="what", metavar="serve, next, add, list, remove, key")
     add = what.add_parser("add", help="find a channel by name and keep it")
     add.add_argument("name", nargs="+")
     add.add_argument("-c", "--country", help="two letters, such as GB")
@@ -47,6 +47,7 @@ def parser() -> argparse.ArgumentParser:
     keep.add_argument("--playlist", default=os.environ.get("PLAYLIST", ""), metavar="FILE", help="an M3U playlist, a file or an address: its channels are found by name")
     keep.add_argument("--country", default=os.environ.get("COUNTRY", ""), help="two letters, such as GB, for finding them")
     keep.add_argument("--every", type=float, default=float(os.environ.get("EVERY") or 24), metavar="HOURS", help="hours from one guide to the next (24)")
+    episodes.options(what.add_parser("next", help="when the next new episode of a show is on, and on which channels"))
     return p
 
 
@@ -172,6 +173,11 @@ def run(args: argparse.Namespace) -> None:
         config["key"] = ""
         os.environ.pop("TVG_KEY", None)
         ask_key(config, False)
+    elif args.what == "next":
+        country = (args.country or config["country"]).strip().upper()
+        episodes.check(args, country)
+        api, _ = ask_key(config, args.json)
+        episodes.run(api, args, country)
     elif args.what == "add":
         api, _ = ask_key(config, args.json)
         add_channels(api, config, " ".join(args.name), (args.country or config["country"]).upper(), args.json)
@@ -199,7 +205,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     try:
         run(parser().parse_args(argv))
         return 0
-    except Stop as e:
+    except (Stop, collect.NotFound) as e:
         say(str(e))
     except ApiError as e:
         if e.status == 401:

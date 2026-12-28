@@ -8,6 +8,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
+from show_api import Shows
 
 CHANNELS = [
     {"id": "ch_one", "name": "Harbour One", "country": "GB", "categories": ["general"], "logo": "https://example.com/one.png", "also_known_as": ["Harbour 1"]},
@@ -71,3 +72,16 @@ def server(monkeypatch, tmp_path):
     monkeypatch.setattr("xmltv_guide.api.time.sleep", lambda s: None)
     yield s
     s.http.shutdown()
+
+
+@pytest.fixture
+def shows(monkeypatch, tmp_path):
+    s = Shows()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("TVG_BASE_URL", s.url)
+    monkeypatch.setenv("TVG_KEY", "key_test")
+    monkeypatch.setenv("XMLTV_GUIDE_CONFIG", str(tmp_path / "config.json"))
+    monkeypatch.setattr("xmltv_guide.api.time.sleep", lambda s: None)
+    yield s
+    s.http.shutdown()
+    s.http.server_close()

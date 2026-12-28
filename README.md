@@ -1,6 +1,6 @@
 # XMLTV guide: a TV guide for Kodi, Jellyfin, Plex and Home Assistant
 
-An XMLTV guide (EPG) for the TV channels you choose, up to 14 days ahead. Write it to a file with one command, or run a small server at home that keeps it fresh and gives Kodi, Jellyfin, Emby, Plex, TVheadend, Home Assistant and IPTV players one address. The listings come from the [TV Guide API](https://tvguideapi.com), so there are no web pages to break: channels in 189 countries, with episodes, pictures and descriptions.
+An XMLTV guide (EPG) for the TV channels you choose, up to 14 days ahead. Write it to a file with one command, or run a small server at home that keeps it fresh and gives Kodi, Jellyfin, Emby, Plex, TVheadend, Home Assistant and IPTV players one address. The listings come from the [TV Guide API](https://tvguideapi.com), so there are no web pages to break: channels in 189 countries, with episodes, pictures and descriptions. It also tells you when the next new episode of a show is on.
 
 [TV Guide API](https://tvguideapi.com) · [Get a free key](https://tvguideapi.com/documentation/free-key) · [Plans](https://tvguideapi.com/pricing) · [Documentation](https://tvguideapi.com/documentation) · [Support](https://tvguideapi.com/support)
 
@@ -8,6 +8,7 @@ An XMLTV guide (EPG) for the TV channels you choose, up to 14 days ahead. Write 
 xmltv-guide add "BBC One" --country GB
 xmltv-guide --out guide.xml --days 7     # one file
 xmltv-guide serve                        # or one address for the whole house
+xmltv-guide next "EastEnders" -c GB      # when is the next new episode on?
 ```
 
 > **What a free key does.** A free key reads yesterday's listings, so with one this tool makes yesterday's guide. That is enough to see that it loads in your player. Today and the next 14 days come with the [Live plan](https://tvguideapi.com/pricing), with the same command.
@@ -19,6 +20,7 @@ xmltv-guide serve                        # or one address for the whole house
 - [One address for the whole house](#one-address-for-the-whole-house): [Docker](#docker) · [Connect a player](#connect-a-player) · [Your playlist](#your-playlist) · [Home Assistant](#home-assistant)
 - [Use the file in your player](#use-the-file-in-your-player): [Jellyfin and Emby](#jellyfin-and-emby) · [Kodi](#kodi) · [TVheadend](#tvheadend) · [Plex](#plex)
 - [Keep it up to date](#keep-it-up-to-date)
+- [When is the next episode on?](#when-is-the-next-episode-on)
 - [Every option](#every-option)
 - [What is in the file](#what-is-in-the-file)
 - [Endpoints it uses](#endpoints-it-uses)
@@ -165,6 +167,37 @@ For a container or a server with nobody at the keyboard, set `TVG_KEY` and name 
 TVG_KEY=... xmltv-guide --channels ch_jw83a3xg,ch_wpx7mszs --out /srv/tv/guide.xml.gz --json
 ```
 
+## When is the next episode on?
+
+```bash
+xmltv-guide next "EastEnders" "Casualty" --country GB
+xmltv-guide next "The Simpsons" --country US --time-zone America/New_York
+```
+
+It looks through the guides of a whole country, up to 14 days ahead, and says when the next new episode of each show is on and on which channels. Repeats are told apart from new episodes. Your own channels need not be set up for it. This show and these channels are made up:
+
+```text
+Harbour   Six   Running
+
+  Next    Mon 30 Nov, 19:00  S3 E10, The Storm
+                             Six, Six HD   later on Six +1
+  Then    Wed 2 Dec, 19:00   S3 E11, The Long Way Home
+                             Six
+
+  Also on 3 more times with an episode that is not new, first Mon 30 Nov, 16:00, Seven. Add --repeats to see them.
+
+Times are in Europe/London.
+```
+
+- **New means that the guide says so,** or that the episode is on for the first time that day. A foreign show can be new to your country and years old at home. Only the guide's own mark finds those.
+- **Channels that show it together are one time.** The HD twin and the regional versions stand on one line, and a channel that shows everything an hour later stands behind it.
+- **With no new episode in the guides,** it gives the next one in the show's own list that has a date.
+- **When several shows share a name,** it says which one it took. Put the year behind the name to choose: `"The Office (2005)"`.
+
+`--calendar shows.ics` writes the new episodes to a file for the calendar of your phone or computer. Run it again next week for new days.
+
+Coming guides need a [paid plan](https://tvguideapi.com/pricing). With a free key you get the next episode with a date, if the show has one, and no time or channel.
+
 ## Every option
 
 | Command | What it does |
@@ -175,6 +208,7 @@ TVG_KEY=... xmltv-guide --channels ch_jw83a3xg,ch_wpx7mszs --out /srv/tv/guide.x
 | `xmltv-guide remove "BBC One"` | Drops one, by name or id |
 | `xmltv-guide key` | Changes the API key |
 | `xmltv-guide serve` | Keeps the guide fresh and gives it to every player at home |
+| `xmltv-guide next "Show"` | Says when the next new episode is on. Name as many shows as you like |
 
 | Option | |
 |---|---|
@@ -192,6 +226,15 @@ TVG_KEY=... xmltv-guide --channels ch_jw83a3xg,ch_wpx7mszs --out /srv/tv/guide.x
 | `--every HOURS` | `EVERY` | Hours from one guide to the next. 24 when left out |
 | `--days N`, before `serve` | `DAYS` | Days ahead, 1 to 14. 7 when left out |
 | | `HOSTS` | More names it may be opened by, separated by commas, if you use a name of your own |
+
+| For `next` | |
+|---|---|
+| `-c`, `--country XX` | The country where you watch. The one of your channels when left out |
+| `-d`, `--days N` | Days ahead, 1 to 14. 14 when left out |
+| `-n`, `--episodes N` | How many new episodes of each show at most. 3 when left out |
+| `-r`, `--repeats` | Also every showing that is not new |
+| `-z`, `--time-zone ZONE` | Times in this zone, such as `Europe/London`, in place of this computer's |
+| `--calendar FILE` | Writes the new episodes to a calendar file |
 
 The key and channels are kept in `~/.config/xmltv-guide/config.json`, or `%APPDATA%\xmltv-guide` on Windows, readable only by you. `TVG_KEY` is used first when it is set. The exit code is 0 when the file was written and 1 when it was not.
 
@@ -214,6 +257,11 @@ Standard XMLTV, with every time in UTC so summer time cannot shift it.
 | [`GET /v1/channels/{id}`](https://tvguideapi.com/documentation/channels-id) | A channel's names and logo, when you use `--channels` |
 | [`GET /v1/guide`](https://tvguideapi.com/documentation/guide) | The listings, 20 channels and 3 days a call |
 | [`GET /v1/usage`](https://tvguideapi.com/documentation/usage) | Your plan and what is left |
+| [`GET /v1/shows/search`](https://tvguideapi.com/documentation/shows-search) | `next`: finding each show |
+| [`GET /v1/countries/{country}/channels`](https://tvguideapi.com/documentation/countries-country-channels) | `next`: the names of the channels, five hundred a call |
+| [`GET /v1/shows/{id}/airings`](https://tvguideapi.com/documentation/shows-id-airings) | `next`: once for each show |
+| [`GET /v1/episodes/{id}`](https://tvguideapi.com/documentation/episodes-id) | `next`: each new episode, and up to twelve that the guide does not call new |
+| [`GET /v1/shows/{id}/episodes`](https://tvguideapi.com/documentation/shows-id-episodes) | `next`: only when no new episode is in the guides |
 
 Twelve channels for a week take 4 calls. To build something of your own, there are clients for [Python](https://github.com/TVGuideAPI-com/python-sdk), [JavaScript](https://github.com/TVGuideAPI-com/javascript-sdk), [PHP](https://github.com/TVGuideAPI-com/php-sdk) and [Java](https://github.com/TVGuideAPI-com/java-sdk).
 
@@ -228,6 +276,10 @@ Twelve channels for a week take 4 calls. To build something of your own, there a
 **Can Kodi, Jellyfin and Plex share one guide?** Yes. Run `xmltv-guide serve` on one computer at home and give each of them the same address. It is one set of API calls, however many players read it.
 
 **Which channels are there?** Search by name with `xmltv-guide add`. The [coverage page](https://tvguideapi.com/coverage) shows every country.
+
+**Does `next` know streaming?** No. It reads TV guides, so it knows what is broadcast.
+
+**`next` found no new episode, and I know there is one.** The guide may not name it yet, or may not say which episode it is. `--repeats` lists every showing, those too.
 
 **My player shows the wrong hour.** The file is in UTC, and players change it to your own time. Check the time zone on the server the player runs on.
 
